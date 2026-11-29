@@ -27,12 +27,40 @@ jobs:
       # Builds with no provider keys, the way a fresh clone would.
       - run: pnpm build
 
+  # Scans every commit that HEAD can reach, on each run. On a pull request HEAD
+  # is GitHub's merge of the branch into main, so the branch's commits are in.
+  # gitleaks is a plain download checked against a fixed SHA-256, so Dependabot
+  # does not see it: to update, change the version and the hash together (the
+  # hash of gitleaks_<version>_linux_x64.tar.gz on the gitleaks release page).
   secrets:
     runs-on: ubuntu-latest
+    env:
+      GITLEAKS_VERSION: 8.30.1
+      GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-      - uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          persist-credentials: false
+      - name: Install gitleaks
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/gitleaks.tar.gz" \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          echo "${GITLEAKS_SHA256}  ${RUNNER_TEMP}/gitleaks.tar.gz" | sha256sum --check
+          tar -xzf "$RUNNER_TEMP/gitleaks.tar.gz" -C "$RUNNER_TEMP" gitleaks
+      # A merge commit is read as its diff against its first parent, so what a
+      # merge brings in, or adds while resolving a conflict, is scanned too.
+      - name: Scan the history for secrets
+        shell: bash
+        run: |
+          set -euo pipefail
+          "$RUNNER_TEMP/gitleaks" git --redact --verbose --no-banner --no-color \
+            --log-opts="--diff-merges=first-parent HEAD" 2>&1 | tee "$RUNNER_TEMP/gitleaks.log"
+          scanned=$(grep -Eo '[0-9]+ commits scanned' "$RUNNER_TEMP/gitleaks.log" | grep -Eo '^[0-9]+' || true)
+          total=$(git rev-list --count HEAD)
+          echo "gitleaks scanned ${scanned:-no} of ${total} commits"
+          # A scan that read nothing must not pass.
+          if [ "${scanned:-0}" -eq 0 ]; then
+            echo "::error::gitleaks scanned no commits"
+            exit 1
+          fi
