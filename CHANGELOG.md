@@ -10,6 +10,7 @@ All notable changes to Said Who? are listed here. The format follows [Keep a Cha
 ### Changed
 - A case's link preview and share image lead with the known answer when the recorded run disagrees with it about who said the quote, which today is the Atatürk case, and say what the run found. The share image's alt text is true for every case, and cards without the known-answer note keep their earlier layout (#77, #80)
 - README and SECURITY.md say which file holds the three-way eval results, that a run with a rejected Nebius key isn't saved while one with a rejected Tavily key is, and that pasted keys are also sent to the server for a check (#79)
+- The secret check on GitHub reads the project's whole history, merges included, on every pull request and every change to main, and fails if it read nothing. It runs a fixed gitleaks release checked against a known hash, and Dependabot waits a week before proposing a new GitHub Actions release (#87)
 
 ### Fixed
 - A link to Run your own shows the site's share image when it is shared; it had none (#76)
