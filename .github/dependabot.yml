@@ -1,10 +1,14 @@
 version: 2
 updates:
-  # Keeps the SHA pins in .github/workflows/ci.yml current. npm packages are left
-  # out until after the Oct 30 deadline, so no dependency bump lands in the freeze.
+  # Keeps the SHA pins in .github/workflows/ci.yml current. A new release waits
+  # a week before it is proposed. npm version updates are left out while the
+  # hackathon is being judged, until 23 December 2026, so no routine dependency
+  # bump lands in the freeze.
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
     commit-message:
       prefix: ci
