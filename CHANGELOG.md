@@ -17,6 +17,7 @@ All notable changes to Said Who? are listed here. The format follows [Keep a Cha
 - Quotes on the home page's case cards and the excerpts on case and run pages are marked with the quote's language, so screen readers read Turkish text as Turkish (#78)
 - The code fingerprint behind `pnpm eval` and `pnpm investigate` no longer fails outside a git checkout when git's messages aren't in English (#82)
 - When a run's earliest year is only the date of a work the earliest page cites, and the run looked that work up without finding the saying, the verdict says so next to the earliest trace and leaves out an earliest author the cited source doesn't name. Runs saved before this keep their old text (#86)
+- A saved run's page says the run couldn't be loaded, with a button to try again and a link to the finished cases, when the database doesn't answer; it was a bare error page. The address still answers with an error status, so a link preview or a search engine doesn't keep the failure as the run (#88)
 
 ## [1.0.0] - 2026-10-24
 
