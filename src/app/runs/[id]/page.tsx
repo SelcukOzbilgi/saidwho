@@ -1,5 +1,5 @@
 import type { Metadata, ResolvingMetadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, unstable_rethrow } from "next/navigation";
 import { connection } from "next/server";
 import { cache } from "react";
 import { z } from "zod";
@@ -26,7 +26,13 @@ const loadRun = cache(async (id: string) => {
 });
 
 export async function generateMetadata({ params }: PageProps<"/runs/[id]">, parent: ResolvingMetadata): Promise<Metadata> {
-  const run = await loadRun((await params).id);
+  // A load that fails is the page's to report: it throws the same error, which
+  // Next logs and error.tsx turns into a message. The preview only falls back
+  // to the generic card, as for a run that isn't there.
+  const run = await loadRun((await params).id).catch((error: unknown) => {
+    unstable_rethrow(error);
+    return null;
+  });
   const started = run?.events.find((e) => e.type === "started");
   return runShareMetadata(started?.quote ?? null, await parent);
 }
